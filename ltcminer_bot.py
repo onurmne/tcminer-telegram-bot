@@ -37,7 +37,7 @@ from PIL import Image, ImageDraw, ImageFont
 # ==================== CONFIG ====================
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")  # Set this in Render Environment
 ADMIN_ID = 6933618439                       # Senin Telegram ID'n (sayı)
-REFERRAL_URL = "https://ltcminer.com/907094"
+REFERRAL_URL = "https://h1.nu/1Cd4q"
 
 # Veritabanı dosyası
 DB_PATH = "ltcminer_bot.db"
