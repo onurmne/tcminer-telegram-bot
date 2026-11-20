@@ -833,27 +833,33 @@ async def send_reminders(context: ContextTypes.DEFAULT_TYPE):
             logger.error(f"Reminder failed for {user_id}: {e}")
 
 # ==================== HEALTH CHECK (RENDER) ====================
+
 class HealthHandler(BaseHTTPRequestHandler):
+
     def do_GET(self):
-        if self.path in ("/", "/health"):
-            body = b"OK - LTCMiner Telegram Bot is running"
-            self.send_response(200)
-            self.send_header("Content-Type", "text/plain; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        else:
+        self.send_health_response(send_body=True)
+
+    def do_HEAD(self):
+        self.send_health_response(send_body=False)
+
+    def send_health_response(self, send_body=True):
+        if self.path not in ("/", "/health"):
             self.send_response(404)
             self.end_headers()
+            return
+
+        body = b"OK - LTCMiner Telegram Bot is running"
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+
+        if send_body:
+            self.wfile.write(body)
 
     def log_message(self, format, *args):
         return
-
-def start_health_server():
-    port = int(os.environ.get("PORT", "10000"))
-    server = HTTPServer(("0.0.0.0", port), HealthHandler)
-    server.serve_forever()
-
 # ==================== MAIN ====================
 def main():
     init_db()
