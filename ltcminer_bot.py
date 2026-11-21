@@ -12,6 +12,7 @@ LTCMiner Telegram Bot
 import logging
 import os
 import threading
+import asyncio
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import sqlite3
 import io
@@ -23,7 +24,6 @@ from telegram import (
     Update,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
-    InputMediaPhoto,
 )
 from telegram.ext import (
     Application,
@@ -571,15 +571,31 @@ def back_keyboard(lang: str):
 
 # ==================== LTC PRICE + IMAGE ====================
 def get_ltc_price() -> tuple[float, float]:
-    """Returns (price_usd, change_24h_percent)"""
+    """Returns (price_usd, change_24h_percent). On failure returns (0.0, 0.0)."""
     try:
         r = requests.get(
             "https://api.coingecko.com/api/v3/simple/price",
-            params={"ids": "litecoin", "vs_currencies": "usd", "include_24hr_change": "true"},
-            timeout=10
+            params={
+                "ids": "litecoin",
+                "vs_currencies": "usd",
+                "include_24hr_change": "true",
+            },
+            headers={
+                "User-Agent": "LTCMinerBot/1.0",
+                "Accept": "application/json",
+            },
+            timeout=15,
         )
-        data = r.json()["litecoin"]
-        return float(data["usd"]), float(data.get("usd_24h_change", 0))
+        if r.status_code != 200:
+            logger.error(f"CoinGecko HTTP {r.status_code}: {r.text[:200]}")
+            return 0.0, 0.0
+        data = r.json().get("litecoin")
+        if not data or "usd" not in data:
+            logger.error(f"Unexpected CoinGecko response: {r.text[:300]}")
+            return 0.0, 0.0
+        price = float(data["usd"])
+        change = float(data.get("usd_24h_change") or 0)
+        return price, change
     except Exception as e:
         logger.error(f"Price fetch error: {e}")
         return 0.0, 0.0
@@ -781,10 +797,43 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
 async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return
-    if not context.args:
-        await update.message.reply_text("Kullanım: /broadcast mesajınız")
+
+    msg = update.message
+
+    # Metin: komut argümanlarından veya caption'dan
+    text = " ".join(context.args).strip() if context.args else ""
+    if not text and msg.caption:
+        # Caption "/broadcast merhaba" şeklinde gelmiş olabilir
+        parts = msg.caption.split(maxsplit=1)
+        if len(parts) > 1 and parts[0].lower().startswith("/broadcast"):
+            text = parts[1].strip()
+        elif not parts[0].lower().startswith("/broadcast"):
+            text = msg.caption.strip()
+
+    # Fotoğraf: mesajın kendisinde veya yanıtlanan mesajda
+    photo_file_id = None
+    if msg.photo:
+        photo_file_id = msg.photo[-1].file_id  # en yüksek çözünürlük
+    elif msg.reply_to_message and msg.reply_to_message.photo:
+        photo_file_id = msg.reply_to_message.photo[-1].file_id
+        if not text and msg.reply_to_message.caption:
+            text = msg.reply_to_message.caption
+
+    if not text and not photo_file_id:
+        await msg.reply_text(
+            "📢 <b>Broadcast kullanımı:</b>\n\n"
+            "1️⃣ Sadece metin:\n"
+            "<code>/broadcast Merhaba herkese!</code>\n\n"
+            "2️⃣ Fotoğraflı (önerilen):\n"
+            "• Bir fotoğraf seç → Caption kısmına yaz:\n"
+            "  <code>/broadcast Kampanya başladı!</code>\n"
+            "  sonra gönder\n\n"
+            "3️⃣ Yanıtla:\n"
+            "• Bir fotoğrafa yanıt ver → <code>/broadcast mesajın</code>",
+            parse_mode="HTML",
+        )
         return
-    message = " ".join(context.args)
+
     conn = sqlite3.connect(DB_PATH)
     c = conn.cursor()
     c.execute("SELECT user_id FROM users")
@@ -795,16 +844,45 @@ async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     fail = 0
     for uid in users:
         try:
-            await context.bot.send_message(uid, message)
+            if photo_file_id:
+                await context.bot.send_photo(
+                    chat_id=uid,
+                    photo=photo_file_id,
+                    caption=text if text else None,
+                )
+            else:
+                await context.bot.send_message(chat_id=uid, text=text)
             success += 1
+            await asyncio.sleep(0.05)  # Telegram flood limit koruması
         except Exception:
             fail += 1
-    await update.message.reply_text(f"Broadcast tamamlandı.\nBaşarılı: {success}\nBaşarısız: {fail}")
+
+    await msg.reply_text(
+        f"✅ Broadcast tamamlandı.\n"
+        f"Başarılı: {success}\n"
+        f"Başarısız: {fail}\n"
+        f"{'📷 Fotoğraflı gönderildi' if photo_file_id else '📝 Sadece metin'}"
+    )
 
 # ==================== REMINDER JOB ====================
 async def send_reminders(context: ContextTypes.DEFAULT_TYPE):
     users = get_all_unregistered()
+    if not users:
+        return
+
     now = datetime.utcnow()
+
+    # Fiyatı sadece 1 kez çek (her kullanıcı için ayrı istek rate-limit'e düşürüyordu → 0 gösteriyordu)
+    price, change = get_ltc_price()
+    card_bytes = None
+    if price > 0:
+        try:
+            card_bytes = create_price_card(price, change)
+        except Exception as e:
+            logger.error(f"Price card creation failed: {e}")
+    else:
+        logger.warning("LTC price could not be fetched (0). Reminders will be sent as text only.")
+
     for user_id, language, last_reminder in users:
         # Check if 2 days passed
         if last_reminder:
@@ -816,19 +894,31 @@ async def send_reminders(context: ContextTypes.DEFAULT_TYPE):
                 pass
 
         lang = language if language in TEXTS else "tr"
-        price, change = get_ltc_price()
+        keyboard = InlineKeyboardMarkup([
+            [InlineKeyboardButton(TEXTS[lang]["btn_register"], url=REFERRAL_URL)],
+            [InlineKeyboardButton(TEXTS[lang]["btn_registered"], callback_data="menu_registered")],
+        ])
+
         try:
-            card_bytes = create_price_card(price, change)
-            await context.bot.send_photo(
-                chat_id=user_id,
-                photo=card_bytes,
-                caption=TEXTS[lang]["reminder"],
-                reply_markup=InlineKeyboardMarkup([
-                    [InlineKeyboardButton(TEXTS[lang]["btn_register"], url=REFERRAL_URL)],
-                    [InlineKeyboardButton(TEXTS[lang]["btn_registered"], callback_data="menu_registered")],
-                ])
-            )
+            if card_bytes:
+                await context.bot.send_photo(
+                    chat_id=user_id,
+                    photo=card_bytes,
+                    caption=TEXTS[lang]["reminder"],
+                    reply_markup=keyboard,
+                )
+            else:
+                # Fiyat alınamadıysa sadece metin gönder
+                text = TEXTS[lang]["reminder"]
+                if price > 0:
+                    text += f"\n\n${price:,.2f} ({change:+.2f}% 24h)"
+                await context.bot.send_message(
+                    chat_id=user_id,
+                    text=text,
+                    reply_markup=keyboard,
+                )
             update_last_reminder(user_id)
+            await asyncio.sleep(0.05)  # flood limit koruması
         except Exception as e:
             logger.error(f"Reminder failed for {user_id}: {e}")
 
@@ -841,33 +931,6 @@ class HealthHandler(BaseHTTPRequestHandler):
 
     def do_HEAD(self):
         self.send_health_response(send_body=False)
-
-    def send_health_response(self, send_body=True):
-        if self.path not in ("/", "/health"):
-            self.send_response(404)
-            self.end_headers()
-            return
-
-        body = b"OK - LTCMiner Telegram Bot is running"
-
-        self.send_response(200)
-        self.send_header("Content-Type", "text/plain; charset=utf-8")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-
-        if send_body:
-            self.wfile.write(body)
-
-    def log_message(self, format, *args):
-        return
-        
-class HealthHandler(BaseHTTPRequestHandler):
-
-    def do_GET(self):
-        self.send_health_response(True)
-
-    def do_HEAD(self):
-        self.send_health_response(False)
 
     def send_health_response(self, send_body=True):
         if self.path not in ("/", "/health"):
