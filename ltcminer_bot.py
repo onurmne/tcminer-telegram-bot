@@ -18,7 +18,8 @@ import sqlite3
 import io
 import requests
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, Any
+from contextlib import contextmanager
 
 from telegram import (
     Update,
@@ -28,9 +29,11 @@ from telegram import (
 from telegram.ext import (
     Application,
     CommandHandler,
+    MessageHandler,
     CallbackQueryHandler,
     ContextTypes,
     JobQueue,
+    filters,
 )
 from PIL import Image, ImageDraw, ImageFont
 
@@ -39,8 +42,12 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "")  # Set this in Render Environment
 ADMIN_ID = 6933618439                       # Senin Telegram ID'n (sayı)
 REFERRAL_URL = "https://h1.nu/1Cd4q"
 
-# Veritabanı dosyası
+# Veritabanı:
+# - Render'da PostgreSQL ekleyip DATABASE_URL verirsen kalıcı olur (önerilen)
+# - Yoksa SQLite kullanılır (Render free'de her redeploy'da silinir!)
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
 DB_PATH = "ltcminer_bot.db"
+USE_POSTGRES = bool(DATABASE_URL)
 
 # Log ayarı
 logging.basicConfig(
@@ -442,29 +449,83 @@ TEXTS = {
 }
 
 # ==================== DATABASE ====================
+# Postgres (kalıcı) veya SQLite (geçici) desteği
+
+def _pg_connect():
+    import psycopg2
+    # Render DATABASE_URL bazen postgres:// ile gelir, psycopg2 postgresql:// ister
+    url = DATABASE_URL
+    if url.startswith("postgres://"):
+        url = url.replace("postgres://", "postgresql://", 1)
+    return psycopg2.connect(url)
+
+@contextmanager
+def db_conn():
+    """Bağlantı context manager. Postgres veya SQLite."""
+    if USE_POSTGRES:
+        conn = _pg_connect()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+    else:
+        conn = sqlite3.connect(DB_PATH)
+        try:
+            yield conn
+            conn.commit()
+        finally:
+            conn.close()
+
+def _placeholder():
+    """Postgres %s, SQLite ? kullanır."""
+    return "%s" if USE_POSTGRES else "?"
+
 def init_db():
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            user_id INTEGER PRIMARY KEY,
-            language TEXT DEFAULT 'tr',
-            is_registered INTEGER DEFAULT 0,
-            last_reminder TEXT,
-            joined_at TEXT,
-            username TEXT,
-            full_name TEXT
-        )
-    """)
-    conn.commit()
-    conn.close()
+    with db_conn() as conn:
+        c = conn.cursor()
+        if USE_POSTGRES:
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id BIGINT PRIMARY KEY,
+                    language TEXT DEFAULT 'tr',
+                    is_registered INTEGER DEFAULT 0,
+                    last_reminder TEXT,
+                    joined_at TEXT,
+                    username TEXT,
+                    full_name TEXT
+                )
+            """)
+            logger.info("PostgreSQL veritabanı hazır (kalıcı).")
+        else:
+            c.execute("""
+                CREATE TABLE IF NOT EXISTS users (
+                    user_id INTEGER PRIMARY KEY,
+                    language TEXT DEFAULT 'tr',
+                    is_registered INTEGER DEFAULT 0,
+                    last_reminder TEXT,
+                    joined_at TEXT,
+                    username TEXT,
+                    full_name TEXT
+                )
+            """)
+            logger.warning(
+                "SQLite kullanılıyor. Render free'de her redeploy'da kullanıcılar SİLİNİR. "
+                "Kalıcı olması için Render'da PostgreSQL ekleyip DATABASE_URL env değişkenini ayarla."
+            )
 
 def get_user(user_id: int) -> Optional[dict]:
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("SELECT user_id, language, is_registered, last_reminder, joined_at, username, full_name FROM users WHERE user_id = ?", (user_id,))
-    row = c.fetchone()
-    conn.close()
+    ph = _placeholder()
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute(
+            f"SELECT user_id, language, is_registered, last_reminder, joined_at, username, full_name FROM users WHERE user_id = {ph}",
+            (user_id,),
+        )
+        row = c.fetchone()
     if row:
         return {
             "user_id": row[0],
@@ -478,56 +539,71 @@ def get_user(user_id: int) -> Optional[dict]:
     return None
 
 def create_user(user_id: int, username: str = None, full_name: str = None):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute(
-        "INSERT OR IGNORE INTO users (user_id, language, is_registered, joined_at, username, full_name) VALUES (?, 'tr', 0, ?, ?, ?)",
-        (user_id, datetime.utcnow().isoformat(), username, full_name)
-    )
-    conn.commit()
-    conn.close()
+    ph = _placeholder()
+    with db_conn() as conn:
+        c = conn.cursor()
+        if USE_POSTGRES:
+            c.execute(
+                f"INSERT INTO users (user_id, language, is_registered, joined_at, username, full_name) "
+                f"VALUES ({ph}, 'tr', 0, {ph}, {ph}, {ph}) ON CONFLICT (user_id) DO NOTHING",
+                (user_id, datetime.utcnow().isoformat(), username, full_name),
+            )
+        else:
+            c.execute(
+                f"INSERT OR IGNORE INTO users (user_id, language, is_registered, joined_at, username, full_name) "
+                f"VALUES ({ph}, 'tr', 0, {ph}, {ph}, {ph})",
+                (user_id, datetime.utcnow().isoformat(), username, full_name),
+            )
 
 def set_language(user_id: int, lang: str):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("UPDATE users SET language = ? WHERE user_id = ?", (lang, user_id))
-    conn.commit()
-    conn.close()
+    ph = _placeholder()
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute(f"UPDATE users SET language = {ph} WHERE user_id = {ph}", (lang, user_id))
 
 def set_registered(user_id: int):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("UPDATE users SET is_registered = 1 WHERE user_id = ?", (user_id,))
-    conn.commit()
-    conn.close()
+    ph = _placeholder()
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute(f"UPDATE users SET is_registered = 1 WHERE user_id = {ph}", (user_id,))
 
 def update_last_reminder(user_id: int):
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("UPDATE users SET last_reminder = ? WHERE user_id = ?", (datetime.utcnow().isoformat(), user_id))
-    conn.commit()
-    conn.close()
+    ph = _placeholder()
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute(
+            f"UPDATE users SET last_reminder = {ph} WHERE user_id = {ph}",
+            (datetime.utcnow().isoformat(), user_id),
+        )
 
 def get_all_unregistered():
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("SELECT user_id, language, last_reminder FROM users WHERE is_registered = 0")
-    rows = c.fetchall()
-    conn.close()
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute("SELECT user_id, language, last_reminder FROM users WHERE is_registered = 0")
+        rows = c.fetchall()
     return rows
 
+def get_all_user_ids():
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute("SELECT user_id FROM users")
+        rows = c.fetchall()
+    return [row[0] for row in rows]
+
 def get_stats():
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("SELECT COUNT(*) FROM users")
-    total = c.fetchone()[0]
-    c.execute("SELECT language, COUNT(*) FROM users GROUP BY language")
-    langs = dict(c.fetchall())
-    c.execute("SELECT COUNT(*) FROM users WHERE is_registered = 1")
-    registered = c.fetchone()[0]
-    c.execute("SELECT COUNT(*) FROM users WHERE date(joined_at) = date('now')")
-    today = c.fetchone()[0]
-    conn.close()
+    with db_conn() as conn:
+        c = conn.cursor()
+        c.execute("SELECT COUNT(*) FROM users")
+        total = c.fetchone()[0]
+        c.execute("SELECT language, COUNT(*) FROM users GROUP BY language")
+        langs = dict(c.fetchall())
+        c.execute("SELECT COUNT(*) FROM users WHERE is_registered = 1")
+        registered = c.fetchone()[0]
+        if USE_POSTGRES:
+            c.execute("SELECT COUNT(*) FROM users WHERE joined_at::date = CURRENT_DATE")
+        else:
+            c.execute("SELECT COUNT(*) FROM users WHERE date(joined_at) = date('now')")
+        today = c.fetchone()[0]
     return total, langs, registered, today
 
 # ==================== KEYBOARDS ====================
@@ -795,25 +871,40 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     await update.message.reply_text(text, parse_mode="HTML")
 
 async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """
+    /broadcast destekleri:
+    1) Sadece metin: /broadcast mesaj
+    2) Fotoğraf + caption: fotoğraf gönder, caption'a /broadcast mesaj yaz
+    3) Bir fotoğrafa yanıt verip /broadcast mesaj yaz
+    """
     if update.effective_user.id != ADMIN_ID:
         return
 
     msg = update.message
+    if not msg:
+        return
 
-    # Metin: komut argümanlarından veya caption'dan
-    text = " ".join(context.args).strip() if context.args else ""
-    if not text and msg.caption:
-        # Caption "/broadcast merhaba" şeklinde gelmiş olabilir
-        parts = msg.caption.split(maxsplit=1)
-        if len(parts) > 1 and parts[0].lower().startswith("/broadcast"):
-            text = parts[1].strip()
-        elif not parts[0].lower().startswith("/broadcast"):
-            text = msg.caption.strip()
+    # --- Metin çıkar ---
+    text = ""
+    if context.args:
+        text = " ".join(context.args).strip()
+    elif msg.caption:
+        # Caption: "/broadcast ...." veya sadece metin
+        cap = msg.caption.strip()
+        # /broadcast@BotName veya /broadcast
+        for prefix in (f"/broadcast@{context.bot.username}", "/broadcast"):
+            if cap.lower().startswith(prefix.lower()):
+                text = cap[len(prefix):].strip()
+                break
+        else:
+            text = cap
+    elif msg.text and not msg.text.lower().startswith("/broadcast"):
+        text = msg.text.strip()
 
-    # Fotoğraf: mesajın kendisinde veya yanıtlanan mesajda
+    # --- Fotoğraf çıkar ---
     photo_file_id = None
     if msg.photo:
-        photo_file_id = msg.photo[-1].file_id  # en yüksek çözünürlük
+        photo_file_id = msg.photo[-1].file_id
     elif msg.reply_to_message and msg.reply_to_message.photo:
         photo_file_id = msg.reply_to_message.photo[-1].file_id
         if not text and msg.reply_to_message.caption:
@@ -825,23 +916,24 @@ async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             "1️⃣ Sadece metin:\n"
             "<code>/broadcast Merhaba herkese!</code>\n\n"
             "2️⃣ Fotoğraflı (önerilen):\n"
-            "• Bir fotoğraf seç → Caption kısmına yaz:\n"
+            "• Fotoğraf seç → Caption (açıklama) kısmına yaz:\n"
             "  <code>/broadcast Kampanya başladı!</code>\n"
             "  sonra gönder\n\n"
             "3️⃣ Yanıtla:\n"
-            "• Bir fotoğrafa yanıt ver → <code>/broadcast mesajın</code>",
+            "• Bir fotoğrafa yanıt ver → <code>/broadcast mesajın</code>\n\n"
+            "⚠️ Caption en fazla 1024 karakter olabilir.",
             parse_mode="HTML",
         )
         return
 
-    conn = sqlite3.connect(DB_PATH)
-    c = conn.cursor()
-    c.execute("SELECT user_id FROM users")
-    users = [row[0] for row in c.fetchall()]
-    conn.close()
+    # Hemen bilgi ver (uzun sürerse kullanıcı bekler)
+    status = await msg.reply_text("⏳ Broadcast başlıyor, lütfen bekle...")
 
+    users = get_all_user_ids()
     success = 0
     fail = 0
+    errors = []
+
     for uid in users:
         try:
             if photo_file_id:
@@ -853,15 +945,22 @@ async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
             else:
                 await context.bot.send_message(chat_id=uid, text=text)
             success += 1
-            await asyncio.sleep(0.05)  # Telegram flood limit koruması
-        except Exception:
+            await asyncio.sleep(0.05)
+        except Exception as e:
             fail += 1
+            if len(errors) < 5:
+                errors.append(f"{uid}: {type(e).__name__}")
 
-    await msg.reply_text(
+    err_text = ""
+    if errors:
+        err_text = "\n\nÖrnek hatalar:\n" + "\n".join(errors)
+
+    await status.edit_text(
         f"✅ Broadcast tamamlandı.\n"
         f"Başarılı: {success}\n"
         f"Başarısız: {fail}\n"
         f"{'📷 Fotoğraflı gönderildi' if photo_file_id else '📝 Sadece metin'}"
+        f"{err_text}"
     )
 
 # ==================== REMINDER JOB ====================
@@ -971,7 +1070,15 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CommandHandler("help", help_command))
     app.add_handler(CommandHandler("stats", stats_command))
+    # Metin komutu
     app.add_handler(CommandHandler("broadcast", broadcast_command))
+    # Fotoğraf + caption'daki /broadcast (CommandHandler caption'ı YAKALAMAZ!)
+    app.add_handler(
+        MessageHandler(
+            filters.PHOTO & filters.CaptionRegex(r"(?i)^/broadcast(?:@\w+)?"),
+            broadcast_command,
+        )
+    )
     app.add_handler(CallbackQueryHandler(callback_handler))
 
     # Job: every 6 hours check for reminders (to be precise enough for 2-day interval)
