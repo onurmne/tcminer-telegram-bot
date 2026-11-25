@@ -40,7 +40,10 @@ from PIL import Image, ImageDraw, ImageFont
 # ==================== CONFIG ====================
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")  # Set this in Render Environment
 ADMIN_ID = 6933618439                       # Senin Telegram ID'n (sayı)
-REFERRAL_URL = "https://h1.nu/1Cd4q"
+
+# Referral link — Render Environment'tan oku (kod değiştirmeden link değiştirebilirsin)
+# Env yoksa varsayılan eski link kullanılır
+REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://h1.nu/1Cd4q").strip()
 
 # Veritabanı:
 # - Render'da PostgreSQL ekleyip DATABASE_URL verirsen kalıcı olur (önerilen)
@@ -859,6 +862,7 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return
     total, langs, registered, today = get_stats()
+    db_type = "PostgreSQL (kalıcı ✅)" if USE_POSTGRES else "SQLite (geçici ⚠️ redeploy'da silinir)"
     text = (
         f"📊 <b>Bot İstatistikleri</b>\n\n"
         f"Toplam kullanıcı: <b>{total}</b>\n"
@@ -868,6 +872,10 @@ async def stats_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
     )
     for lang, count in langs.items():
         text += f"• {lang.upper()}: {count}\n"
+    text += (
+        f"\n<b>Veritabanı:</b> {db_type}\n"
+        f"<b>Referral link:</b>\n<code>{REFERRAL_URL}</code>"
+    )
     await update.message.reply_text(text, parse_mode="HTML")
 
 async def broadcast_command(update: Update, context: ContextTypes.DEFAULT_TYPE):

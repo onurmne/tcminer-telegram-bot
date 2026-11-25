@@ -3,24 +3,30 @@ LTCMiner Telegram Bot - Render deployment
 Render settings:
 Build Command: pip install -r requirements.txt
 Start Command: python ltcminer_bot.py
-Environment Variables:
-  BOT_TOKEN = your BotFather token
-  DATABASE_URL = (opsiyonel ama ÖNERİLİR) Render PostgreSQL connection string
+
+Environment Variables (Render → Environment):
+  BOT_TOKEN      = BotFather token (zorunlu)
+  DATABASE_URL   = PostgreSQL connection string (kalıcı kullanıcı için ÖNERİLİR)
+  REFERRAL_URL   = Referral / kayıt linkin (opsiyonel, yoksa kod içindeki varsayılan kullanılır)
 
 UptimeRobot URL: https://YOUR-RENDER-SERVICE.onrender.com/health
-Monitor type: HTTP(s)
 
-=== ÖNEMLİ: Kullanıcı verilerinin silinmemesi ===
-Render free servislerde disk geçicidir. Her redeploy'da SQLite dosyası silinir.
-Kalıcı kullanıcı listesi için:
-1. Render Dashboard → New → PostgreSQL (free) oluştur
-2. Oluşan DATABASE_URL değerini bot servisinin Environment değişkenlerine ekle
-3. Redeploy et
-Bundan sonra kullanıcılar silinmez.
+=== Kullanıcılar silinmesin diye (ÖNEMLİ) ===
+1. Render Dashboard → New → PostgreSQL (Free) oluştur
+2. Veritabanı → Connections → Internal Database URL kopyala
+3. Bot servisi → Environment → DATABASE_URL ekle
+4. Save + Manual Deploy
+5. Bota /stats yaz → "PostgreSQL (kalıcı ✅)" görmelisin
 
-=== Broadcast (fotoğraflı) ===
-1) Sadece metin: /broadcast mesajınız
-2) Fotoğraflı: Fotoğraf seç → Caption'a yaz: /broadcast mesajınız → Gönder
-3) Yanıtla: Bir fotoğrafa yanıt ver → /broadcast mesajınız
+=== Link değiştirme (kullanıcı kaybetmeden) ===
+1. Render → bot servisi → Environment
+2. REFERRAL_URL = yeni linkin
+3. Save Changes (servis yeniden başlar, Postgres varsa kullanıcılar kalır)
+Kod değiştirmene gerek yok.
 
-Never upload your bot token or .env file to GitHub.
+=== Broadcast ===
+- Metin: /broadcast mesaj
+- Fotoğraf: Caption'a /broadcast mesaj yazıp gönder
+- Yanıt: Fotoğrafa yanıt + /broadcast mesaj
+
+Never upload bot token to GitHub.
