@@ -43,7 +43,7 @@ ADMIN_ID = 6933618439                       # Senin Telegram ID'n (sayı)
 
 # Referral link — Render Environment'tan oku (kod değiştirmeden link değiştirebilirsin)
 # Env yoksa varsayılan eski link kullanılır
-REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://h1.nu/1Cd4q").strip()
+REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://h1.nu/1Jjm9").strip()
 
 # Veritabanı:
 # - Render'da PostgreSQL ekleyip DATABASE_URL verirsen kalıcı olur (önerilen)
