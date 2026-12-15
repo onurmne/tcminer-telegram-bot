@@ -75,7 +75,7 @@ TEXTS = {
             "• 7/24 çalışır\n"
             "• Bakiyen her saniye güncellenir\n"
             "• İstediğin zaman kendi cüzdanına çekebilirsin\n\n"
-            "Kayıt olduktan sonra ücretsiz planla hemen başlayabilir, daha sonra yükseltebilirsin."
+            "HASHNOVA paketlerini ve sözleşme koşullarını kayıt olduktan sonra inceleyebilirsin."
         ),
         "plans": (
             "💎 <b>HASHNOVA Paketleri</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 gün | Günlük %2,20 (2,20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 gün | Günlük %2,45 (12,25 USDT)\n\n• <b>Advanced</b> — 2.000 USDT | 1.500 MH/s | 90 gün | Günlük %2,70 (54 USDT)\n\n• <b>Ultimate</b> — 5.000 USDT | 4.500 MH/s | 120 gün | Günlük %3,00 (150 USDT)\n\n<i>Bunlar platform paket oranlarıdır, garanti getiri değildir. Kripto ve madencilik sözleşmeleri risk içerir. Güncel koşulları satın almadan önce kontrol edin.</i>"
@@ -149,7 +149,7 @@ TEXTS = {
             "• Runs 24/7\n"
             "• Balance updates every second\n"
             "• Withdraw to your own wallet anytime\n\n"
-            "After registration you can start with the free plan and upgrade later."
+            "Review HASHNOVA packages and contract terms after registration."
         ),
         "plans": (
             "💎 <b>HASHNOVA Packages</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 days | 2.20% daily (2.20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 days | 2.45% daily (12.25 USDT)\n\n• <b>Advanced</b> — 2,000 USDT | 1,500 MH/s | 90 days | 2.70% daily (54 USDT)\n\n• <b>Ultimate</b> — 5,000 USDT | 4,500 MH/s | 120 days | 3.00% daily (150 USDT)\n\n<i>These are platform package rates, not guaranteed returns. Crypto and mining contracts involve risk. Check current terms before purchasing.</i>"
@@ -184,7 +184,7 @@ TEXTS = {
             "Still thinking about it?\n\n"
             "You can start with the free plan on HASHNOVA right now.\n"
             "No hardware, no noise, balance grows every second.\n\n"
-            "Current Scrypt price:"
+            "Explore HASHNOVA contract packages:"
         ),
         "help": (
             "🤖 <b>Bot Help</b>\n\n"
@@ -223,7 +223,7 @@ TEXTS = {
             "• Работает 24/7\n"
             "• Баланс обновляется каждую секунду\n"
             "• Вывод на свой кошелёк в любое время\n\n"
-            "После регистрации можно начать с бесплатного плана и позже улучшить."
+            "После регистрации изучите пакеты HASHNOVA и условия контрактов."
         ),
         "plans": (
             "💎 <b>Пакеты HASHNOVA</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 дней | 2,20% в день (2,20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 дней | 2,45% в день (12,25 USDT)\n\n• <b>Advanced</b> — 2 000 USDT | 1 500 MH/s | 90 дней | 2,70% в день (54 USDT)\n\n• <b>Ultimate</b> — 5 000 USDT | 4 500 MH/s | 120 дней | 3,00% в день (150 USDT)\n\n<i>Это ставки пакетов платформы, а не гарантированная доходность. Криптовалюты и майнинговые контракты связаны с риском. Проверьте условия перед покупкой.</i>"
@@ -258,7 +258,7 @@ TEXTS = {
             "Всё ещё думаете?\n\n"
             "Вы можете начать с бесплатного плана на HASHNOVA прямо сейчас.\n"
             "Без оборудования, без шума, баланс растёт каждую секунду.\n\n"
-            "Текущая цена Scrypt:"
+            "Пакеты контрактов HASHNOVA:"
         ),
         "help": (
             "🤖 <b>Помощь по боту</b>\n\n"
@@ -297,7 +297,7 @@ TEXTS = {
             "• ทำงาน 24 ชั่วโมง\n"
             "• ยอดอัพเดททุกวินาที\n"
             "• ถอนเข้ากระเป๋าของคุณได้ตลอดเวลา\n\n"
-            "หลังจากสมัครสามารถเริ่มด้วยแผนฟรี แล้วค่อยอัพเกรดทีหลังได้"
+            "หลังสมัครแล้วสามารถตรวจสอบแพ็กเกจและเงื่อนไขสัญญาของ HASHNOVA ได้"
         ),
         "plans": (
             "💎 <b>แพ็กเกจ HASHNOVA</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 วัน | 2.20% ต่อวัน (2.20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 วัน | 2.45% ต่อวัน (12.25 USDT)\n\n• <b>Advanced</b> — 2,000 USDT | 1,500 MH/s | 90 วัน | 2.70% ต่อวัน (54 USDT)\n\n• <b>Ultimate</b> — 5,000 USDT | 4,500 MH/s | 120 วัน | 3.00% ต่อวัน (150 USDT)\n\n<i>ตัวเลขนี้เป็นอัตราของแพ็กเกจ ไม่ใช่ผลตอบแทนที่รับประกัน การลงทุนคริปโตและสัญญาขุดมีความเสี่ยง โปรดตรวจสอบเงื่อนไขก่อนซื้อ</i>"
