@@ -40,7 +40,7 @@ ADMIN_ID = int(os.environ.get("ADMIN_ID", "6933618439"))                       #
 
 # Referral link — Render Environment'tan oku (kod değiştirmeden link değiştirebilirsin)
 # Env yoksa HASHNOVA kayıt bağlantısı kullanılır
-REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://zzlzef.s.gy/hashnova").strip()
+REFERRAL_URL = "https://hasnovas.vercel.app"  # Direct HASHNOVA URL; avoid flagged short-link redirects
 
 # Veritabanı:
 # - Render'da PostgreSQL ekleyip DATABASE_URL verirsen kalıcı olur (önerilen)
