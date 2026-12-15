@@ -4,7 +4,7 @@ HASHNOVA Telegram Bot
 - 4 languages: TR, EN, RU, TH
 - Language preference remembered
 - Referral link hidden (URL button)
-- Auto reminders every 2 days + reminders
+- Auto reminders every 2 days
 - Admin panel
 - Always returns to main menu after actions
 """
@@ -39,14 +39,14 @@ BOT_TOKEN = os.environ.get("BOT_TOKEN", "")  # Set this in Render Environment
 ADMIN_ID = int(os.environ.get("ADMIN_ID", "6933618439"))                       # Senin Telegram ID'n (sayı)
 
 # Referral link — Render Environment'tan oku (kod değiştirmeden link değiştirebilirsin)
-# Env yoksa varsayılan eski link kullanılır
+# Env yoksa HASHNOVA kayıt bağlantısı kullanılır
 REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://zzlzef.s.gy/hashnova").strip()
 
 # Veritabanı:
 # - Render'da PostgreSQL ekleyip DATABASE_URL verirsen kalıcı olur (önerilen)
 # - Yoksa SQLite kullanılır (Render free'de her redeploy'da silinir!)
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-DB_PATH = "ltcminer_bot.db"  # Preserve existing registrations
+DB_PATH = "ltcminer_bot.db"  # Keep existing bot user records
 USE_POSTGRES = bool(DATABASE_URL)
 
 # Log ayarı
@@ -886,7 +886,7 @@ def main():
     job_queue: JobQueue = app.job_queue
     job_queue.run_repeating(send_reminders, interval=6 * 60 * 60, first=30)
 
-    print("Bot başlatılıyor...")
+    print("HASHNOVA bot başlatılıyor...")
     app.run_polling(allowed_updates=Update.ALL_TYPES)
 
 if __name__ == "__main__":
