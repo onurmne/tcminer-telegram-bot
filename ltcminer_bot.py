@@ -64,7 +64,7 @@ TEXTS = {
         "main_menu": (
             "HASHNOVA ile bulutta Scrypt kazmaya başlayın.\n\n"
             "Donanım yok, elektrik faturası yok, gürültü yok.\n"
-            "Sadece kayıt ol, planını seç ve bakiyenin her saniye arttığını izle.\n\n"
+            "Mevcut sözleşme paketlerini ve koşullarını inceleyerek kararını verebilirsin.\n\n"
             "Ne yapmak istersin?"
         ),
         "what_is": (
@@ -73,8 +73,8 @@ TEXTS = {
             "• Fiziksel cihaz almana gerek yok\n"
             "• Elektrik ve soğutma derdi yok\n"
             "• 7/24 çalışır\n"
-            "• Bakiyen her saniye güncellenir\n"
-            "• İstediğin zaman kendi cüzdanına çekebilirsin\n\n"
+            ""
+            "\n"
             "HASHNOVA paketlerini ve sözleşme koşullarını kayıt olduktan sonra inceleyebilirsin."
         ),
         "plans": (
@@ -85,8 +85,8 @@ TEXTS = {
             "✅ Donanım maliyeti yok\n"
             "✅ Elektrik faturası yok\n"
             "✅ Gürültü ve ısı sorunu yok\n"
-            "✅ Bakiyen saniye saniye artar\n"
-            "✅ Çekim kendi cüzdanına yapılır\n"
+            ""
+            ""
             "✅ 7/24 çalışan altyapı\n"
             "✅ Dört farklı sözleşme seviyesi\n"
             "✅ Şeffaf tahminler"
@@ -96,21 +96,21 @@ TEXTS = {
             "<b>Soru:</b> Gerçekten donanıma ihtiyacım var mı?\n"
             "<b>Cevap:</b> Hayır. Her şey bulutta çalışıyor.\n\n"
             "<b>Soru:</b> Ne zaman çekim yapabilirim?\n"
-            "<b>Cevap:</b> Minimum tutara ulaştığında istediğin zaman kendi cüzdanına çekebilirsin.\n\n"
+            "<b>Cevap:</b> Minimum çekim tutarı ve süreler için platformdaki güncel çekim koşullarını kontrol et.\n\n"
             "<b>Soru:</b> Hangi paketler mevcut?\n"
             "<b>Cevap:</b> Starter, Pro, Advanced ve Ultimate paketleri mevcuttur.\n\n"
             "<b>Soru:</b> Kazanç garantili mi?\n"
             "<b>Cevap:</b> Hayır. Tüm rakamlar tahmindir ve piyasa + ağ zorluğuna göre değişir.\n\n"
             "<b>Soru:</b> Güvenli mi?\n"
-            "<b>Cevap:</b> Platform kendi altyapısını kullanır. Yine de kripto yatırımlarında dikkatli olun."
+            "<b>Cevap:</b> Kripto ve madencilik sözleşmeleri risk içerir. Platformun koşullarını ve risk açıklamalarını okuyun."
         ),
         "registered": "✅ Tebrikler! Kayıt olduğun için teşekkürler.\nArtık hatırlatma mesajı göndermeyeceğim.",
         "already_registered": "Zaten kayıtlı olarak işaretlendin. Hatırlatmalar kapalı.",
         "reminder": (
             "Hâlâ düşünüyor musun?\n\n"
             "HASHNOVA paketlerini ve güncel sözleşme koşullarını platformda inceleyebilirsin.\n"
-            "Donanım yok, gürültü yok, bakiyen saniye saniye artıyor.\n\n"
-            "Güncel Scrypt fiyatı:"
+            ""
+            "Paket ve sözleşme detayları:"
         ),
         "help": (
             "🤖 <b>Bot Yardım</b>\n\n"
@@ -138,7 +138,7 @@ TEXTS = {
         "main_menu": (
             "Start mining Scrypt in the cloud with HASHNOVA.\n\n"
             "No hardware, no electricity bills, no noise.\n"
-            "Just register, choose a plan and watch your balance grow every second.\n\n"
+            "Review the available contract packages and their terms before making a decision.\n\n"
             "What would you like to do?"
         ),
         "what_is": (
@@ -147,8 +147,8 @@ TEXTS = {
             "• No physical hardware needed\n"
             "• No electricity or cooling costs\n"
             "• Runs 24/7\n"
-            "• Balance updates every second\n"
-            "• Withdraw to your own wallet anytime\n\n"
+            ""
+            "\n"
             "Review HASHNOVA packages and contract terms after registration."
         ),
         "plans": (
@@ -159,8 +159,8 @@ TEXTS = {
             "✅ No hardware cost\n"
             "✅ No electricity bills\n"
             "✅ No noise or heat issues\n"
-            "✅ Balance grows every second\n"
-            "✅ Withdraw to your own wallet\n"
+            ""
+            ""
             "✅ 24/7 infrastructure\n"
             "✅ Four contract tiers\n"
             "✅ Transparent estimates"
@@ -170,20 +170,20 @@ TEXTS = {
             "<b>Q:</b> Do I really need hardware?\n"
             "<b>A:</b> No. Everything runs in the cloud.\n\n"
             "<b>Q:</b> When can I withdraw?\n"
-            "<b>A:</b> Anytime after reaching the minimum amount, to your own wallet.\n\n"
+            "<b>A:</b> Check the platform's current withdrawal minimums and processing terms.\n\n"
             "<b>Q:</b> Which packages are available?\n"
             "<b>A:</b> Starter, Pro, Advanced and Ultimate packages are available.\n\n"
             "<b>Q:</b> Are earnings guaranteed?\n"
             "<b>A:</b> No. All figures are estimates and depend on market and network difficulty.\n\n"
             "<b>Q:</b> Is it safe?\n"
-            "<b>A:</b> The platform uses its own infrastructure. Always be careful with crypto investments."
+            "<b>A:</b> Crypto and mining contracts involve risk. Read the platform terms and risk disclosures."
         ),
         "registered": "✅ Congratulations! Thank you for registering.\nI will no longer send reminder messages.",
         "already_registered": "You are already marked as registered. Reminders are off.",
         "reminder": (
             "Still thinking about it?\n\n"
             "Review HASHNOVA packages and current contract terms on the platform.\n"
-            "No hardware, no noise, balance grows every second.\n\n"
+            ""
             "Explore HASHNOVA contract packages:"
         ),
         "help": (
@@ -212,7 +212,7 @@ TEXTS = {
         "main_menu": (
             "Начните майнить Scrypt в облаке с HASHNOVA.\n\n"
             "Без оборудования, без счетов за электричество, без шума.\n"
-            "Просто зарегистрируйтесь, выберите план и наблюдайте, как баланс растёт каждую секунду.\n\n"
+            "Изучите доступные пакеты контрактов и их условия перед принятием решения.\n\n"
             "Что вы хотите сделать?"
         ),
         "what_is": (
@@ -221,8 +221,8 @@ TEXTS = {
             "• Не нужно покупать оборудование\n"
             "• Нет затрат на электричество и охлаждение\n"
             "• Работает 24/7\n"
-            "• Баланс обновляется каждую секунду\n"
-            "• Вывод на свой кошелёк в любое время\n\n"
+            ""
+            "\n"
             "После регистрации изучите пакеты HASHNOVA и условия контрактов."
         ),
         "plans": (
@@ -233,8 +233,8 @@ TEXTS = {
             "✅ Нет затрат на оборудование\n"
             "✅ Нет счетов за электричество\n"
             "✅ Нет шума и перегрева\n"
-            "✅ Баланс растёт каждую секунду\n"
-            "✅ Вывод на свой кошелёк\n"
+            ""
+            ""
             "✅ Инфраструктура 24/7\n"
             "✅ Четыре уровня контрактов\n"
             "✅ Прозрачные оценки"
@@ -244,21 +244,21 @@ TEXTS = {
             "<b>В:</b> Нужно ли оборудование?\n"
             "<b>О:</b> Нет. Всё работает в облаке.\n\n"
             "<b>В:</b> Когда можно выводить?\n"
-            "<b>О:</b> В любое время после достижения минимума на свой кошелёк.\n\n"
+            "<b>О:</b> Проверьте актуальные минимумы и сроки обработки вывода на платформе.\n\n"
             "<b>В:</b> Какие пакеты доступны?\n"
             "<b>О:</b> Доступны пакеты Starter, Pro, Advanced и Ultimate.\n\n"
             "<b>В:</b> Доход гарантирован?\n"
             "<b>О:</b> Нет. Все цифры — оценки и зависят от рынка и сложности сети.\n\n"
             "<b>В:</b> Это безопасно?\n"
-            "<b>О:</b> Платформа использует свою инфраструктуру. Будьте осторожны с криптоинвестициями."
+            "<b>О:</b> Криптовалюты и майнинговые контракты связаны с риском. Изучите условия и раскрытие рисков."
         ),
         "registered": "✅ Поздравляем! Спасибо за регистрацию.\nЯ больше не буду отправлять напоминания.",
         "already_registered": "Вы уже отмечены как зарегистрированный. Напоминания отключены.",
         "reminder": (
             "Всё ещё думаете?\n\n"
             "Изучите пакеты HASHNOVA и актуальные условия контрактов на платформе.\n"
-            "Без оборудования, без шума, баланс растёт каждую секунду.\n\n"
-            "Пакеты контрактов HASHNOVA:"
+            ""
+            "Пакеты и условия контрактов:"
         ),
         "help": (
             "🤖 <b>Помощь по боту</b>\n\n"
@@ -286,7 +286,7 @@ TEXTS = {
         "main_menu": (
             "เริ่มขุด Scrypt บนคลาวด์กับ HASHNOVA\n\n"
             "ไม่ต้องใช้อุปกรณ์ ไม่มีค่าไฟ ไม่มีเสียงรบกวน\n"
-            "แค่สมัคร เลือกแผน แล้วดูยอดเงินเพิ่มขึ้นทุกวินาที\n\n"
+            "ตรวจสอบแพ็กเกจสัญญาและเงื่อนไขก่อนตัดสินใจ\n\n"
             "คุณต้องการทำอะไร?"
         ),
         "what_is": (
@@ -295,8 +295,8 @@ TEXTS = {
             "• ไม่ต้องซื้ออุปกรณ์\n"
             "• ไม่มีค่าไฟและระบบระบายความร้อน\n"
             "• ทำงาน 24 ชั่วโมง\n"
-            "• ยอดอัพเดททุกวินาที\n"
-            "• ถอนเข้ากระเป๋าของคุณได้ตลอดเวลา\n\n"
+            ""
+            "\n"
             "หลังสมัครแล้วสามารถตรวจสอบแพ็กเกจและเงื่อนไขสัญญาของ HASHNOVA ได้"
         ),
         "plans": (
@@ -307,8 +307,8 @@ TEXTS = {
             "✅ ไม่มีค่าใช้จ่ายอุปกรณ์\n"
             "✅ ไม่มีค่าไฟ\n"
             "✅ ไม่มีเสียงรบกวนหรือความร้อน\n"
-            "✅ ยอดเงินเพิ่มขึ้นทุกวินาที\n"
-            "✅ ถอนเข้ากระเป๋าของคุณเอง\n"
+            ""
+            ""
             "✅ โครงสร้างพื้นฐาน 24 ชั่วโมง\n"
             "✅ มีสัญญาให้เลือก 4 ระดับ\n"
             "✅ ประมาณการที่โปร่งใส"
@@ -318,21 +318,21 @@ TEXTS = {
             "<b>ถาม:</b> ต้องใช้อุปกรณ์จริงหรือไม่?\n"
             "<b>ตอบ:</b> ไม่ ทุกอย่างทำงานบนคลาวด์\n\n"
             "<b>ถาม:</b> เมื่อไหร่ถอนได้?\n"
-            "<b>ตอบ:</b> ได้ตลอดเวลาเมื่อถึงยอดขั้นต่ำ เข้ากระเป๋าของคุณเอง\n\n"
+            "<b>ตอบ:</b> โปรดตรวจสอบยอดถอนขั้นต่ำและระยะเวลาดำเนินการล่าสุดบนแพลตฟอร์ม\n\n"
             "<b>ถาม:</b> มีแพ็กเกจใดบ้าง?\n"
-            "<b>ตอบ:</b> มี เริ่มขุดได้ทันทีหลังสมัคร\n\n"
+            "<b>ตอบ:</b> มีแพ็กเกจ Starter, Pro, Advanced และ Ultimate\n\n"
             "<b>ถาม:</b> รายได้การันตีหรือไม่?\n"
             "<b>ตอบ:</b> ไม่ ตัวเลขทั้งหมดเป็นเพียงประมาณการ ขึ้นอยู่กับตลาดและความยากของเครือข่าย\n\n"
             "<b>ถาม:</b> ปลอดภัยหรือไม่?\n"
-            "<b>ตอบ:</b> แพลตฟอร์มใช้โครงสร้างของตัวเอง ควรระมัดระวังในการลงทุนคริปโตเสมอ"
+            "<b>ตอบ:</b> สินทรัพย์คริปโตและสัญญาขุดมีความเสี่ยง โปรดอ่านเงื่อนไขและคำชี้แจงความเสี่ยง"
         ),
         "registered": "✅ ยินดีด้วย! ขอบคุณที่สมัคร\nฉันจะไม่ส่งข้อความเตือนอีกต่อไป",
         "already_registered": "คุณถูกทำเครื่องหมายว่าสมัครแล้ว การเตือนถูกปิด",
         "reminder": (
             "ยังคิดอยู่หรือเปล่า?\n\n"
             "ตรวจสอบแพ็กเกจ HASHNOVA และเงื่อนไขสัญญาล่าสุดบนแพลตฟอร์ม\n"
-            "ไม่มีอุปกรณ์ ไม่มีเสียง ยอดเงินเพิ่มขึ้นทุกวินาที\n\n"
-            "ราคา Scrypt ปัจจุบัน:"
+            ""
+            "รายละเอียดแพ็กเกจและสัญญา:"
         ),
         "help": (
             "🤖 <b>ช่วยเหลือบอท</b>\n\n"
