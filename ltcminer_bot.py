@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-LTCMiner Telegram Bot
+HASHNOVA Telegram Bot
 - 4 languages: TR, EN, RU, TH
 - Language preference remembered
 - Referral link hidden (URL button)
-- Auto reminders every 2 days + LTC price card
+- Auto reminders every 2 days + reminders
 - Admin panel
 - Always returns to main menu after actions
 """
@@ -15,8 +15,6 @@ import threading
 import asyncio
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import sqlite3
-import io
-import requests
 from datetime import datetime, timedelta
 from typing import Optional, Any
 from contextlib import contextmanager
@@ -35,21 +33,20 @@ from telegram.ext import (
     JobQueue,
     filters,
 )
-from PIL import Image, ImageDraw, ImageFont
 
 # ==================== CONFIG ====================
 BOT_TOKEN = os.environ.get("BOT_TOKEN", "")  # Set this in Render Environment
-ADMIN_ID = 6933618439                       # Senin Telegram ID'n (sayı)
+ADMIN_ID = int(os.environ.get("ADMIN_ID", "6933618439"))                       # Senin Telegram ID'n (sayı)
 
 # Referral link — Render Environment'tan oku (kod değiştirmeden link değiştirebilirsin)
 # Env yoksa varsayılan eski link kullanılır
-REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://h1.nu/1Jjm9").strip()
+REFERRAL_URL = os.environ.get("REFERRAL_URL", "https://zzlzef.s.gy/hashnova").strip()
 
 # Veritabanı:
 # - Render'da PostgreSQL ekleyip DATABASE_URL verirsen kalıcı olur (önerilen)
 # - Yoksa SQLite kullanılır (Render free'de her redeploy'da silinir!)
 DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
-DB_PATH = "ltcminer_bot.db"
+DB_PATH = "ltcminer_bot.db"  # Preserve existing registrations
 USE_POSTGRES = bool(DATABASE_URL)
 
 # Log ayarı
@@ -65,14 +62,14 @@ TEXTS = {
         "welcome": "Hoş geldiniz!\n\nLütfen dilinizi seçin:",
         "lang_set": "✅ Dil Türkçe olarak ayarlandı.",
         "main_menu": (
-            "LTCMiner ile bulutta Litecoin kazmaya başlayın.\n\n"
+            "HASHNOVA ile bulutta Scrypt kazmaya başlayın.\n\n"
             "Donanım yok, elektrik faturası yok, gürültü yok.\n"
             "Sadece kayıt ol, planını seç ve bakiyenin her saniye arttığını izle.\n\n"
             "Ne yapmak istersin?"
         ),
         "what_is": (
-            "📌 <b>LTCMiner Nedir?</b>\n\n"
-            "LTCMiner, Litecoin’i bulutta kazdıran bir platformdur.\n\n"
+            "📌 <b>HASHNOVA Nedir?</b>\n\n"
+            "HASHNOVA, Scrypt’i bulutta kazdıran bir platformdur.\n\n"
             "• Fiziksel cihaz almana gerek yok\n"
             "• Elektrik ve soğutma derdi yok\n"
             "• 7/24 çalışır\n"
@@ -81,33 +78,10 @@ TEXTS = {
             "Kayıt olduktan sonra ücretsiz planla hemen başlayabilir, daha sonra yükseltebilirsin."
         ),
         "plans": (
-            "💰 <b>Güncel Planlar</b> (tahmini kazançlar)\n\n"
-            "• <b>Cloud Free</b> → 5 MH/s\n"
-            "  Fiyat: Ücretsiz\n\n"
-            "• <b>Cloud v1</b> → 50 MH/s\n"
-            "  Fiyat: $14.99\n"
-            "  Tahmini günlük: ≈ $0.99 | Aylık: ≈ $29.99\n"
-            "  Süre: 12 ay\n\n"
-            "• <b>Cloud v2</b> → 200 MH/s\n"
-            "  Fiyat: $49.99\n"
-            "  Tahmini günlük: ≈ $4.40 | Aylık: ≈ $132.99\n"
-            "  Süre: 12 ay\n\n"
-            "• <b>Cloud v3</b> → 1.000 MH/s\n"
-            "  Fiyat: $149.99\n"
-            "  Tahmini günlük: ≈ $22 | Aylık: ≈ $659.99\n"
-            "  Süre: 12 ay\n\n"
-            "• <b>Cloud v4 (En Popüler)</b> → 9.000 MH/s\n"
-            "  Fiyat: $299.99\n"
-            "  Tahmini günlük: ≈ $129.99 | Aylık: ≈ $3.999\n"
-            "  Süre: 12 ay | Sınırsız çekim\n\n"
-            "• <b>Cloud v5</b> → 90.000 MH/s\n"
-            "  Fiyat: $5.999\n"
-            "  Tahmini günlük: ≈ $1.999 | Aylık: ≈ $59.999\n"
-            "  Süre: 12 ay\n\n"
-            "<i>Not: Kazançlar tahmini olup Litecoin fiyatı ve ağ zorluğuna göre değişir.</i>"
+            "💎 <b>HASHNOVA Paketleri</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 gün | Günlük %2,20 (2,20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 gün | Günlük %2,45 (12,25 USDT)\n\n• <b>Advanced</b> — 2.000 USDT | 1.500 MH/s | 90 gün | Günlük %2,70 (54 USDT)\n\n• <b>Ultimate</b> — 5.000 USDT | 4.500 MH/s | 120 gün | Günlük %3,00 (150 USDT)\n\n<i>Bunlar platform paket oranlarıdır, garanti getiri değildir. Kripto ve madencilik sözleşmeleri risk içerir. Güncel koşulları satın almadan önce kontrol edin.</i>"
         ),
         "benefits": (
-            "📊 <b>Neden LTCMiner?</b>\n\n"
+            "📊 <b>Neden HASHNOVA?</b>\n\n"
             "✅ Donanım maliyeti yok\n"
             "✅ Elektrik faturası yok\n"
             "✅ Gürültü ve ısı sorunu yok\n"
@@ -134,13 +108,13 @@ TEXTS = {
         "already_registered": "Zaten kayıtlı olarak işaretlendin. Hatırlatmalar kapalı.",
         "reminder": (
             "Hâlâ düşünüyor musun?\n\n"
-            "LTCMiner’de ücretsiz planla hemen başlayabilirsin.\n"
+            "HASHNOVA’de ücretsiz planla hemen başlayabilirsin.\n"
             "Donanım yok, gürültü yok, bakiyen saniye saniye artıyor.\n\n"
-            "Güncel Litecoin fiyatı:"
+            "Güncel Scrypt fiyatı:"
         ),
         "help": (
             "🤖 <b>Bot Yardım</b>\n\n"
-            "Bu bot LTCMiner platformunu tanıtır.\n\n"
+            "Bu bot HASHNOVA platformunu tanıtır.\n\n"
             "• Dil seçebilirsin\n"
             "• Planları ve avantajları inceleyebilirsin\n"
             "• Tek tıkla kayıt sayfasına gidebilirsin\n"
@@ -149,7 +123,7 @@ TEXTS = {
             "/start - Botu başlat\n"
             "/help - Bu yardım mesajı"
         ),
-        "btn_what": "📌 LTCMiner Nedir?",
+        "btn_what": "📌 HASHNOVA Nedir?",
         "btn_plans": "💰 Planlar",
         "btn_register": "🔗 Kayıt Ol",
         "btn_benefits": "📊 Avantajlar",
@@ -162,14 +136,14 @@ TEXTS = {
         "welcome": "Welcome!\n\nPlease select your language:",
         "lang_set": "✅ Language set to English.",
         "main_menu": (
-            "Start mining Litecoin in the cloud with LTCMiner.\n\n"
+            "Start mining Scrypt in the cloud with HASHNOVA.\n\n"
             "No hardware, no electricity bills, no noise.\n"
             "Just register, choose a plan and watch your balance grow every second.\n\n"
             "What would you like to do?"
         ),
         "what_is": (
-            "📌 <b>What is LTCMiner?</b>\n\n"
-            "LTCMiner is a platform that lets you mine Litecoin in the cloud.\n\n"
+            "📌 <b>What is HASHNOVA?</b>\n\n"
+            "HASHNOVA is a platform that lets you mine Scrypt in the cloud.\n\n"
             "• No physical hardware needed\n"
             "• No electricity or cooling costs\n"
             "• Runs 24/7\n"
@@ -178,33 +152,10 @@ TEXTS = {
             "After registration you can start with the free plan and upgrade later."
         ),
         "plans": (
-            "💰 <b>Current Plans</b> (estimated earnings)\n\n"
-            "• <b>Cloud Free</b> → 5 MH/s\n"
-            "  Price: Free\n\n"
-            "• <b>Cloud v1</b> → 50 MH/s\n"
-            "  Price: $14.99\n"
-            "  Est. daily: ≈ $0.99 | Monthly: ≈ $29.99\n"
-            "  Duration: 12 months\n\n"
-            "• <b>Cloud v2</b> → 200 MH/s\n"
-            "  Price: $49.99\n"
-            "  Est. daily: ≈ $4.40 | Monthly: ≈ $132.99\n"
-            "  Duration: 12 months\n\n"
-            "• <b>Cloud v3</b> → 1,000 MH/s\n"
-            "  Price: $149.99\n"
-            "  Est. daily: ≈ $22 | Monthly: ≈ $659.99\n"
-            "  Duration: 12 months\n\n"
-            "• <b>Cloud v4 (Most Popular)</b> → 9,000 MH/s\n"
-            "  Price: $299.99\n"
-            "  Est. daily: ≈ $129.99 | Monthly: ≈ $3,999\n"
-            "  Duration: 12 months | Unlimited withdrawals\n\n"
-            "• <b>Cloud v5</b> → 90,000 MH/s\n"
-            "  Price: $5,999\n"
-            "  Est. daily: ≈ $1,999 | Monthly: ≈ $59,999\n"
-            "  Duration: 12 months\n\n"
-            "<i>Note: Earnings are estimates and depend on Litecoin price and network difficulty.</i>"
+            "💎 <b>HASHNOVA Packages</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 days | 2.20% daily (2.20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 days | 2.45% daily (12.25 USDT)\n\n• <b>Advanced</b> — 2,000 USDT | 1,500 MH/s | 90 days | 2.70% daily (54 USDT)\n\n• <b>Ultimate</b> — 5,000 USDT | 4,500 MH/s | 120 days | 3.00% daily (150 USDT)\n\n<i>These are platform package rates, not guaranteed returns. Crypto and mining contracts involve risk. Check current terms before purchasing.</i>"
         ),
         "benefits": (
-            "📊 <b>Why LTCMiner?</b>\n\n"
+            "📊 <b>Why HASHNOVA?</b>\n\n"
             "✅ No hardware cost\n"
             "✅ No electricity bills\n"
             "✅ No noise or heat issues\n"
@@ -231,13 +182,13 @@ TEXTS = {
         "already_registered": "You are already marked as registered. Reminders are off.",
         "reminder": (
             "Still thinking about it?\n\n"
-            "You can start with the free plan on LTCMiner right now.\n"
+            "You can start with the free plan on HASHNOVA right now.\n"
             "No hardware, no noise, balance grows every second.\n\n"
-            "Current Litecoin price:"
+            "Current Scrypt price:"
         ),
         "help": (
             "🤖 <b>Bot Help</b>\n\n"
-            "This bot introduces the LTCMiner platform.\n\n"
+            "This bot introduces the HASHNOVA platform.\n\n"
             "• You can change language\n"
             "• View plans and benefits\n"
             "• Go to registration page with one click\n"
@@ -246,7 +197,7 @@ TEXTS = {
             "/start - Start the bot\n"
             "/help - This help message"
         ),
-        "btn_what": "📌 What is LTCMiner?",
+        "btn_what": "📌 What is HASHNOVA?",
         "btn_plans": "💰 Plans",
         "btn_register": "🔗 Register",
         "btn_benefits": "📊 Benefits",
@@ -259,14 +210,14 @@ TEXTS = {
         "welcome": "Добро пожаловать!\n\nПожалуйста, выберите язык:",
         "lang_set": "✅ Язык установлен на русский.",
         "main_menu": (
-            "Начните майнить Litecoin в облаке с LTCMiner.\n\n"
+            "Начните майнить Scrypt в облаке с HASHNOVA.\n\n"
             "Без оборудования, без счетов за электричество, без шума.\n"
             "Просто зарегистрируйтесь, выберите план и наблюдайте, как баланс растёт каждую секунду.\n\n"
             "Что вы хотите сделать?"
         ),
         "what_is": (
-            "📌 <b>Что такое LTCMiner?</b>\n\n"
-            "LTCMiner — это платформа для облачного майнинга Litecoin.\n\n"
+            "📌 <b>Что такое HASHNOVA?</b>\n\n"
+            "HASHNOVA — это платформа для облачного майнинга Scrypt.\n\n"
             "• Не нужно покупать оборудование\n"
             "• Нет затрат на электричество и охлаждение\n"
             "• Работает 24/7\n"
@@ -275,33 +226,10 @@ TEXTS = {
             "После регистрации можно начать с бесплатного плана и позже улучшить."
         ),
         "plans": (
-            "💰 <b>Текущие планы</b> (примерный доход)\n\n"
-            "• <b>Cloud Free</b> → 5 MH/s\n"
-            "  Цена: Бесплатно\n\n"
-            "• <b>Cloud v1</b> → 50 MH/s\n"
-            "  Цена: $14.99\n"
-            "  Примерно в день: ≈ $0.99 | В месяц: ≈ $29.99\n"
-            "  Срок: 12 месяцев\n\n"
-            "• <b>Cloud v2</b> → 200 MH/s\n"
-            "  Цена: $49.99\n"
-            "  Примерно в день: ≈ $4.40 | В месяц: ≈ $132.99\n"
-            "  Срок: 12 месяцев\n\n"
-            "• <b>Cloud v3</b> → 1 000 MH/s\n"
-            "  Цена: $149.99\n"
-            "  Примерно в день: ≈ $22 | В месяц: ≈ $659.99\n"
-            "  Срок: 12 месяцев\n\n"
-            "• <b>Cloud v4 (Самый популярный)</b> → 9 000 MH/s\n"
-            "  Цена: $299.99\n"
-            "  Примерно в день: ≈ $129.99 | В месяц: ≈ $3 999\n"
-            "  Срок: 12 месяцев | Безлимитный вывод\n\n"
-            "• <b>Cloud v5</b> → 90 000 MH/s\n"
-            "  Цена: $5 999\n"
-            "  Примерно в день: ≈ $1 999 | В месяц: ≈ $59 999\n"
-            "  Срок: 12 месяцев\n\n"
-            "<i>Примечание: Доход является оценочным и зависит от цены Litecoin и сложности сети.</i>"
+            "💎 <b>Пакеты HASHNOVA</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 дней | 2,20% в день (2,20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 дней | 2,45% в день (12,25 USDT)\n\n• <b>Advanced</b> — 2 000 USDT | 1 500 MH/s | 90 дней | 2,70% в день (54 USDT)\n\n• <b>Ultimate</b> — 5 000 USDT | 4 500 MH/s | 120 дней | 3,00% в день (150 USDT)\n\n<i>Это ставки пакетов платформы, а не гарантированная доходность. Криптовалюты и майнинговые контракты связаны с риском. Проверьте условия перед покупкой.</i>"
         ),
         "benefits": (
-            "📊 <b>Почему LTCMiner?</b>\n\n"
+            "📊 <b>Почему HASHNOVA?</b>\n\n"
             "✅ Нет затрат на оборудование\n"
             "✅ Нет счетов за электричество\n"
             "✅ Нет шума и перегрева\n"
@@ -328,13 +256,13 @@ TEXTS = {
         "already_registered": "Вы уже отмечены как зарегистрированный. Напоминания отключены.",
         "reminder": (
             "Всё ещё думаете?\n\n"
-            "Вы можете начать с бесплатного плана на LTCMiner прямо сейчас.\n"
+            "Вы можете начать с бесплатного плана на HASHNOVA прямо сейчас.\n"
             "Без оборудования, без шума, баланс растёт каждую секунду.\n\n"
-            "Текущая цена Litecoin:"
+            "Текущая цена Scrypt:"
         ),
         "help": (
             "🤖 <b>Помощь по боту</b>\n\n"
-            "Этот бот рассказывает о платформе LTCMiner.\n\n"
+            "Этот бот рассказывает о платформе HASHNOVA.\n\n"
             "• Можно сменить язык\n"
             "• Посмотреть планы и преимущества\n"
             "• Перейти на страницу регистрации одним нажатием\n"
@@ -343,7 +271,7 @@ TEXTS = {
             "/start - Запустить бота\n"
             "/help - Это сообщение"
         ),
-        "btn_what": "📌 Что такое LTCMiner?",
+        "btn_what": "📌 Что такое HASHNOVA?",
         "btn_plans": "💰 Планы",
         "btn_register": "🔗 Регистрация",
         "btn_benefits": "📊 Преимущества",
@@ -356,14 +284,14 @@ TEXTS = {
         "welcome": "ยินดีต้อนรับ!\n\nกรุณาเลือกภาษา:",
         "lang_set": "✅ ตั้งค่าภาษาเป็นภาษาไทยแล้ว",
         "main_menu": (
-            "เริ่มขุด Litecoin บนคลาวด์กับ LTCMiner\n\n"
+            "เริ่มขุด Scrypt บนคลาวด์กับ HASHNOVA\n\n"
             "ไม่ต้องใช้อุปกรณ์ ไม่มีค่าไฟ ไม่มีเสียงรบกวน\n"
             "แค่สมัคร เลือกแผน แล้วดูยอดเงินเพิ่มขึ้นทุกวินาที\n\n"
             "คุณต้องการทำอะไร?"
         ),
         "what_is": (
-            "📌 <b>LTCMiner คืออะไร?</b>\n\n"
-            "LTCMiner คือแพลตฟอร์มขุด Litecoin บนคลาวด์\n\n"
+            "📌 <b>HASHNOVA คืออะไร?</b>\n\n"
+            "HASHNOVA คือแพลตฟอร์มขุด Scrypt บนคลาวด์\n\n"
             "• ไม่ต้องซื้ออุปกรณ์\n"
             "• ไม่มีค่าไฟและระบบระบายความร้อน\n"
             "• ทำงาน 24 ชั่วโมง\n"
@@ -372,33 +300,10 @@ TEXTS = {
             "หลังจากสมัครสามารถเริ่มด้วยแผนฟรี แล้วค่อยอัพเกรดทีหลังได้"
         ),
         "plans": (
-            "💰 <b>แผนปัจจุบัน</b> (รายได้โดยประมาณ)\n\n"
-            "• <b>Cloud Free</b> → 5 MH/s\n"
-            "  ราคา: ฟรี\n\n"
-            "• <b>Cloud v1</b> → 50 MH/s\n"
-            "  ราคา: $14.99\n"
-            "  โดยประมาณต่อวัน: ≈ $0.99 | ต่อเดือน: ≈ $29.99\n"
-            "  ระยะเวลา: 12 เดือน\n\n"
-            "• <b>Cloud v2</b> → 200 MH/s\n"
-            "  ราคา: $49.99\n"
-            "  โดยประมาณต่อวัน: ≈ $4.40 | ต่อเดือน: ≈ $132.99\n"
-            "  ระยะเวลา: 12 เดือน\n\n"
-            "• <b>Cloud v3</b> → 1,000 MH/s\n"
-            "  ราคา: $149.99\n"
-            "  โดยประมาณต่อวัน: ≈ $22 | ต่อเดือน: ≈ $659.99\n"
-            "  ระยะเวลา: 12 เดือน\n\n"
-            "• <b>Cloud v4 (ยอดนิยม)</b> → 9,000 MH/s\n"
-            "  ราคา: $299.99\n"
-            "  โดยประมาณต่อวัน: ≈ $129.99 | ต่อเดือน: ≈ $3,999\n"
-            "  ระยะเวลา: 12 เดือน | ถอนไม่จำกัด\n\n"
-            "• <b>Cloud v5</b> → 90,000 MH/s\n"
-            "  ราคา: $5,999\n"
-            "  โดยประมาณต่อวัน: ≈ $1,999 | ต่อเดือน: ≈ $59,999\n"
-            "  ระยะเวลา: 12 เดือน\n\n"
-            "<i>หมายเหตุ: รายได้เป็นเพียงประมาณการ และขึ้นอยู่กับราคา Litecoin และความยากของเครือข่าย</i>"
+            "💎 <b>แพ็กเกจ HASHNOVA</b>\n\n• <b>Starter</b> — 100 USDT | 50 MH/s | 30 วัน | 2.20% ต่อวัน (2.20 USDT)\n\n• <b>Pro</b> — 500 USDT | 300 MH/s | 60 วัน | 2.45% ต่อวัน (12.25 USDT)\n\n• <b>Advanced</b> — 2,000 USDT | 1,500 MH/s | 90 วัน | 2.70% ต่อวัน (54 USDT)\n\n• <b>Ultimate</b> — 5,000 USDT | 4,500 MH/s | 120 วัน | 3.00% ต่อวัน (150 USDT)\n\n<i>ตัวเลขนี้เป็นอัตราของแพ็กเกจ ไม่ใช่ผลตอบแทนที่รับประกัน การลงทุนคริปโตและสัญญาขุดมีความเสี่ยง โปรดตรวจสอบเงื่อนไขก่อนซื้อ</i>"
         ),
         "benefits": (
-            "📊 <b>ทำไมต้อง LTCMiner?</b>\n\n"
+            "📊 <b>ทำไมต้อง HASHNOVA?</b>\n\n"
             "✅ ไม่มีค่าใช้จ่ายอุปกรณ์\n"
             "✅ ไม่มีค่าไฟ\n"
             "✅ ไม่มีเสียงรบกวนหรือความร้อน\n"
@@ -425,13 +330,13 @@ TEXTS = {
         "already_registered": "คุณถูกทำเครื่องหมายว่าสมัครแล้ว การเตือนถูกปิด",
         "reminder": (
             "ยังคิดอยู่หรือเปล่า?\n\n"
-            "คุณสามารถเริ่มด้วยแผนฟรีบน LTCMiner ได้เลยตอนนี้\n"
+            "คุณสามารถเริ่มด้วยแผนฟรีบน HASHNOVA ได้เลยตอนนี้\n"
             "ไม่มีอุปกรณ์ ไม่มีเสียง ยอดเงินเพิ่มขึ้นทุกวินาที\n\n"
-            "ราคา Litecoin ปัจจุบัน:"
+            "ราคา Scrypt ปัจจุบัน:"
         ),
         "help": (
             "🤖 <b>ช่วยเหลือบอท</b>\n\n"
-            "บอทนี้แนะนำแพลตฟอร์ม LTCMiner\n\n"
+            "บอทนี้แนะนำแพลตฟอร์ม HASHNOVA\n\n"
             "• เปลี่ยนภาษาได้\n"
             "• ดูแผนและข้อดี\n"
             "• ไปหน้าสมัครได้ด้วยคลิกเดียว\n"
@@ -440,7 +345,7 @@ TEXTS = {
             "/start - เริ่มบอท\n"
             "/help - ข้อความช่วยเหลือนี้"
         ),
-        "btn_what": "📌 LTCMiner คืออะไร?",
+        "btn_what": "📌 HASHNOVA คืออะไร?",
         "btn_plans": "💰 แผน",
         "btn_register": "🔗 สมัคร",
         "btn_benefits": "📊 ข้อดี",
@@ -647,86 +552,6 @@ def back_keyboard(lang: str):
     return InlineKeyboardMarkup([
         [InlineKeyboardButton(t["btn_back"], callback_data="menu_main")]
     ])
-
-# ==================== LTC PRICE + IMAGE ====================
-def get_ltc_price() -> tuple[float, float]:
-    """Returns (price_usd, change_24h_percent). On failure returns (0.0, 0.0)."""
-    try:
-        r = requests.get(
-            "https://api.coingecko.com/api/v3/simple/price",
-            params={
-                "ids": "litecoin",
-                "vs_currencies": "usd",
-                "include_24hr_change": "true",
-            },
-            headers={
-                "User-Agent": "LTCMinerBot/1.0",
-                "Accept": "application/json",
-            },
-            timeout=15,
-        )
-        if r.status_code != 200:
-            logger.error(f"CoinGecko HTTP {r.status_code}: {r.text[:200]}")
-            return 0.0, 0.0
-        data = r.json().get("litecoin")
-        if not data or "usd" not in data:
-            logger.error(f"Unexpected CoinGecko response: {r.text[:300]}")
-            return 0.0, 0.0
-        price = float(data["usd"])
-        change = float(data.get("usd_24h_change") or 0)
-        return price, change
-    except Exception as e:
-        logger.error(f"Price fetch error: {e}")
-        return 0.0, 0.0
-
-def create_price_card(price: float, change: float) -> bytes:
-    """Create a nice LTC price card image and return as bytes"""
-    width, height = 600, 320
-    img = Image.new("RGB", (width, height), color=(18, 18, 24))
-    draw = ImageDraw.Draw(img)
-
-    # Colors
-    accent = (100, 180, 255)
-    green = (46, 204, 113)
-    red = (231, 76, 60)
-    white = (255, 255, 255)
-    gray = (160, 160, 170)
-
-    # Try to load a font, fallback to default
-    try:
-        font_large = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 56)
-        font_medium = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 28)
-        font_small = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 20)
-    except:
-        font_large = ImageFont.load_default()
-        font_medium = ImageFont.load_default()
-        font_small = ImageFont.load_default()
-
-    # Header
-    draw.text((30, 30), "LITECOIN", font=font_medium, fill=accent)
-    draw.text((30, 70), "LTC / USD", font=font_small, fill=gray)
-
-    # Price
-    price_text = f"${price:,.2f}"
-    draw.text((30, 120), price_text, font=font_large, fill=white)
-
-    # 24h change
-    change_color = green if change >= 0 else red
-    sign = "+" if change >= 0 else ""
-    change_text = f"{sign}{change:.2f}% (24h)"
-    draw.text((30, 200), change_text, font=font_medium, fill=change_color)
-
-    # Footer
-    draw.text((30, 270), "Live price • Powered by CoinGecko", font=font_small, fill=gray)
-
-    # Decorative line
-    draw.rectangle([30, 250, 570, 253], fill=accent)
-
-    # Convert to bytes
-    bio = io.BytesIO()
-    img.save(bio, format="PNG")
-    bio.seek(0)
-    return bio.getvalue()
 
 # ==================== HANDLERS ====================
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -976,22 +801,8 @@ async def send_reminders(context: ContextTypes.DEFAULT_TYPE):
     users = get_all_unregistered()
     if not users:
         return
-
     now = datetime.utcnow()
-
-    # Fiyatı sadece 1 kez çek (her kullanıcı için ayrı istek rate-limit'e düşürüyordu → 0 gösteriyordu)
-    price, change = get_ltc_price()
-    card_bytes = None
-    if price > 0:
-        try:
-            card_bytes = create_price_card(price, change)
-        except Exception as e:
-            logger.error(f"Price card creation failed: {e}")
-    else:
-        logger.warning("LTC price could not be fetched (0). Reminders will be sent as text only.")
-
     for user_id, language, last_reminder in users:
-        # Check if 2 days passed
         if last_reminder:
             try:
                 last = datetime.fromisoformat(last_reminder)
@@ -999,33 +810,15 @@ async def send_reminders(context: ContextTypes.DEFAULT_TYPE):
                     continue
             except Exception:
                 pass
-
         lang = language if language in TEXTS else "tr"
         keyboard = InlineKeyboardMarkup([
             [InlineKeyboardButton(TEXTS[lang]["btn_register"], url=REFERRAL_URL)],
             [InlineKeyboardButton(TEXTS[lang]["btn_registered"], callback_data="menu_registered")],
         ])
-
         try:
-            if card_bytes:
-                await context.bot.send_photo(
-                    chat_id=user_id,
-                    photo=card_bytes,
-                    caption=TEXTS[lang]["reminder"],
-                    reply_markup=keyboard,
-                )
-            else:
-                # Fiyat alınamadıysa sadece metin gönder
-                text = TEXTS[lang]["reminder"]
-                if price > 0:
-                    text += f"\n\n${price:,.2f} ({change:+.2f}% 24h)"
-                await context.bot.send_message(
-                    chat_id=user_id,
-                    text=text,
-                    reply_markup=keyboard,
-                )
+            await context.bot.send_message(chat_id=user_id, text=TEXTS[lang]["reminder"], reply_markup=keyboard)
             update_last_reminder(user_id)
-            await asyncio.sleep(0.05)  # flood limit koruması
+            await asyncio.sleep(0.05)
         except Exception as e:
             logger.error(f"Reminder failed for {user_id}: {e}")
 
@@ -1045,7 +838,7 @@ class HealthHandler(BaseHTTPRequestHandler):
             self.end_headers()
             return
 
-        body = b"OK - LTCMiner Telegram Bot is running"
+        body = b"OK - HASHNOVA Telegram Bot is running"
 
         self.send_response(200)
         self.send_header("Content-Type", "text/plain; charset=utf-8")
